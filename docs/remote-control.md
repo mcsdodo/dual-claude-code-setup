@@ -1,7 +1,7 @@
 # Remote Control server
 
-`claude remote-control` is a server. It connects a directory on this machine to the Claude
-mobile app and to claude.ai, and it spawns one Claude Code session for each session that you
+`claude remote-control` is a server. It connects a directory on this machine, and the folders
+below it, to the Claude mobile app and to claude.ai, and it spawns one Claude Code session for each session that you
 start there. [../remote-control/](../remote-control/install.sh) runs it under systemd, so that it
 is always available. This file explains the mechanism. The setup steps are in
 [../CLAUDE.md](../CLAUDE.md), step 4.
@@ -18,7 +18,7 @@ before you build on it.
 
 | Part | What it does |
 |---|---|
-| [claude-rc@.service](../remote-control/claude-rc@.service) | One server per directory. `/etc/claude-rc/<name>.conf` sets `RC_DIR`, `RC_NAME`, `RC_PERMISSION_MODE` |
+| [claude-rc@.service](../remote-control/claude-rc@.service) | The server. One instance in a parent directory is enough. `/etc/claude-rc/<name>.conf` sets `RC_DIR`, `RC_NAME`, `RC_PERMISSION_MODE` |
 | [claude-launcher.sh](../remote-control/claude-launcher.sh) | Replaces the installer's symlink at `~/.local/bin/claude`. It turns off the updater's version cleanup |
 | [claude-prune-versions.sh](../remote-control/claude-prune-versions.sh) | The cleanup instead: daily at 00:00, keeps the 2 newest versions and every version that a process executes |
 | [claude-rc-autoupdate.sh](../remote-control/claude-rc-autoupdate.sh) | Daily at 04:30: moves a server to the newest version, only when it has no session |
@@ -31,8 +31,27 @@ The root scripts read `/etc/claude-rc/host.conf` (`CLAUDE_USER`, `CLAUDE_HOME`).
 `/var/log/<script name>.log` and to the journal of its unit. Nothing is sent off the machine:
 read the logs, or `journalctl -u 'claude-*'`.
 
-**One server serves one directory.** A session from the phone starts in the `RC_DIR` of the
-server that you select, so each directory is its own instance and its own environment in the app.
+**One server serves a directory and the folders below it.** Set `RC_DIR` to the parent of your
+projects, for example `~/projects`. Then select the project in the folder picker when you start a
+session. You do not need one unit per project. The Claude Code
+[changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
+has the two entries for this (quoted here, not measured on our hosts):
+
+> **2.1.339**: [Remote Control] Added a folder picker for new sessions at claude.ai/code, to start
+> in a subfolder of the one `claude remote-control` runs in (requires Claude Code v2.1.334 or later)
+
+> **2.1.341**: [Remote Control] Improved choosing where a new session starts at claude.ai/code: you
+> now pick a computer first, then one of its folders
+
+- **Both entries name claude.ai/code only.** The
+  [Remote Control docs](https://code.claude.com/docs/en/remote-control) say to "choose the folder"
+  in the Claude app too, but they do not mention subfolders there. Check it on your phone.
+- **With no selected folder, the session starts in `RC_DIR`.** It does not start with the
+  settings, hooks and skills of a project.
+- **All projects share one server.** A restart stops the sessions of every project, and one open
+  session blocks the 04:30 update for all of them. If one project must be independent, give it its
+  own instance.
+- **All projects share one session limit:** 32 by default (`--capacity`).
 
 **The app shows the machine by its hostname.** The environment shows the directory name, and
 the device shows the hostname of the machine. `--name` (`RC_NAME`) is only the name of the
@@ -140,6 +159,27 @@ The flags are necessary:
 - `--on-active=90`: without a delay the restart stops the calling session before its last
   message arrives. The value is a minimum: with the default `AccuracySec=1min`, a test with
   `--on-active=10` started at +16 s.
+
+## Move from one server per directory
+
+Older versions of this repo used one instance for each project. To move to one server:
+
+1. Update Claude Code to 2.1.334 or later. Start `claude` once in the parent directory and accept
+   the trust dialog.
+2. Install and start the new server next to the old ones:
+   ```sh
+   sudo sh remote-control/install.sh --instance dev=<parent dir>
+   sudo systemctl start claude-rc@dev
+   ```
+3. Do the check of step 4 in [../CLAUDE.md](../CLAUDE.md). Start a test session in a project folder.
+4. Save the `claude --resume` lines that `sudo claude-instances` prints. The next step stops every
+   session of the old server.
+5. Remove each old instance, from a shell that does **not** run inside it:
+   ```sh
+   sudo systemctl disable --now claude-rc-autoupdate@<old>.timer claude-rc@<old>.service
+   sudo rm /etc/claude-rc/<old>.conf
+   ```
+   Do not leave the `.conf` file: `install.sh` enables every instance that has one.
 
 ## `systemctl status` is not verification
 

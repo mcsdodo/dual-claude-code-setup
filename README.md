@@ -11,9 +11,11 @@
   [OpenCode Go](https://opencode.ai/docs/go) subscription. They show in the `/model` picker
   next to Opus, Sonnet and Haiku, and you can change model in the middle of a session.
 - **`claude-rc@<name>`** (optional, Linux): a systemd service that runs
-  `claude remote-control` for one directory. Start a session there from the Claude app or
-  claude.ai at any time, with no terminal open. It is plain `claude`, so it does not use the
-  gateway.
+  `claude remote-control` for one parent directory, for example `~/projects`. Start a session
+  in any folder below it from claude.ai or the Claude app at any time, with no terminal open.
+  One service is enough since the folder picker of Claude Code 2.1.339
+  ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+  It is plain `claude`, so it does not use the gateway.
 
 ![claude and the claude-rc@ servers go direct to Anthropic, which connects them to the Claude app; claude-lite goes through the headers shim and LiteLLM to Anthropic or OpenCode Go](./docs/routes.svg)
 
@@ -118,4 +120,4 @@ Why:
 - The Remote Control server needs a full `claude auth login`. A long-lived token from
   `claude setup-token` has only the inference scope, and Remote Control refuses it.
 - The server adopts a new Claude Code version only on a night with no session on it. A phone
-  session left open blocks the update, and the gate logs a warning after 7 days.
+  session left open in any folder blocks the update, and the gate logs a warning after 7 days.

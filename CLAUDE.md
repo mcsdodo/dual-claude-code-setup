@@ -132,8 +132,8 @@ Report what passed and what failed, with the error text.
 ## Step 4 - Remote Control server (optional)
 
 Do this step only if the user wants `claude` sessions from the Claude mobile app or claude.ai
-at any time, with no terminal open. It runs `claude remote-control` as a systemd service, one
-server for each directory. The mechanism and every measured fact are in
+at any time, with no terminal open. It runs `claude remote-control` as a systemd service. One
+server in a parent directory serves every folder below it. The mechanism and every measured fact are in
 [docs/remote-control.md](./docs/remote-control.md). Read it before you change anything in
 [remote-control/](./remote-control/install.sh).
 
@@ -141,11 +141,13 @@ Needs: Linux with systemd and cgroup v2, root (sudo), `jq`, and a `claude` insta
 native installer by the user who will run the server. The server does not use the gateway.
 Steps 1 to 3 are not necessary for it.
 
-1. **Ask the user** for the directories that the phone may start sessions in, and a short name
-   for each (letters, digits, `-`, `_`). The app shows the machine by its hostname. If the user
+1. **Ask the user** for the parent directory of their projects, for example `~/projects`, and a
+   short name for the server (letters, digits, `-`, `_`), for example `dev`. The user selects
+   the project folder in the app. This needs Claude Code 2.1.334 or later on the machine. Use a second
+   directory only for projects outside the parent. The app shows the machine by its hostname. If the user
    has another machine with the same hostname (for example the default `ubuntu`), ask for a
    unique one and set it with `hostnamectl set-hostname <name>`.
-2. As the user, in each directory: start `claude` once, accept the trust dialog, and exit.
+2. As the user, in the parent directory: start `claude` once, accept the trust dialog, and exit.
    Then run `claude auth login` once, if the user is not logged in. Do not use
    `claude setup-token` or `CLAUDE_CODE_OAUTH_TOKEN`: Remote Control refuses those tokens.
 3. **Ask the user**: "Enable Remote Control for this user? Sessions from the Claude app and
@@ -159,7 +161,7 @@ Steps 1 to 3 are not necessary for it.
    sudo sh remote-control/install.sh --dry-run --user "$USER" --instance <name>=<dir> --launcher --enable-remote-control
    sudo sh remote-control/install.sh --user "$USER" --instance <name>=<dir> --launcher --enable-remote-control
    ```
-   Repeat `--instance` for more directories. Each one is `claude-rc@<name>` and
+   `<dir>` is the parent directory. Repeat `--instance` only for a directory outside it. Each one is `claude-rc@<name>` and
    `/etc/claude-rc/<name>.conf`. Read every `WARNING:` line in the output and fix it.
 5. Start each server: `sudo systemctl start claude-rc@<name>`.
 
@@ -178,8 +180,9 @@ systemctl list-timers 'claude-*'              # prune 00:00, both gates 04:30
 ```
 
 Then ask the user to open the Claude app, select the environment with the directory name of
-`<dir>` (not `<name>`: `--name` only names the session), start a session and
-ask "List the files in this folder." It must run a tool and answer.
+`<dir>` (not `<name>`: `--name` only names the session), select a project folder in the folder
+picker, start a session and ask "Print the working directory and list the files." It must run a
+tool and show the project folder, not `<dir>`.
 
 Rules for this step:
 
@@ -208,9 +211,12 @@ Rules for this step:
   [client/statusline.py](./client/statusline.py). Then do step 3 again.
 - **A LiteLLM version bump:** follow [gateway/patched/README.md](./gateway/patched/README.md).
   Take a `pg_dump` first.
-- **A new directory for Remote Control:** trust it as the user, then
+- **A new project below the parent directory:** nothing to do. Select it in the folder picker.
+- **A directory outside the parent, for Remote Control:** trust it as the user, then
   `sudo sh remote-control/install.sh --instance <name>=<dir>` and
   `sudo systemctl start claude-rc@<name>`.
+- **An older install with one server for each directory:** follow "Move from one server per
+  directory" in [docs/remote-control.md](./docs/remote-control.md).
 - **A change in [remote-control/](./remote-control/install.sh):** edit the repo file and run
   `sudo sh remote-control/install.sh` again. It does not restart a running server. A unit change
   reaches the server at its next restart, normally the 04:30 gate.

@@ -3,14 +3,15 @@
 # timer and the two daily version gates. Linux with systemd and cgroup v2 only.
 # Idempotent: run it again after you edit a file in this folder.
 #
-#   sudo sh remote-control/install.sh --user alice --instance work=/home/alice/work --launcher
+#   sudo sh remote-control/install.sh --user alice --instance dev=/home/alice/projects --launcher
 #   sudo sh remote-control/install.sh --dry-run ...     # print what would change
 #
 # Options:
 #   --user <name>          the user that runs Claude Code. Needed on the first
 #                          install; later runs read /etc/claude-rc/host.conf
-#   --instance <n>=<dir>   one Remote Control server for <dir>, unit claude-rc@<n>.
-#                          Repeat for more directories. Writes
+#   --instance <n>=<dir>   one Remote Control server for <dir> and the folders
+#                          below it, unit claude-rc@<n>. Use the parent of your
+#                          projects. Repeat only for a directory outside it. Writes
 #                          /etc/claude-rc/<n>.conf only if it does not exist
 #   --launcher             also replace ~/.local/bin/claude with the launcher
 #                          (see claude-launcher.sh for why). Do this once

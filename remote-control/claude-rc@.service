@@ -1,4 +1,4 @@
-# Template unit: one Remote Control server per directory.
+# Template unit: one Remote Control server for a directory and the folders below it.
 # remote-control/install.sh fills in @CLAUDE_USER@ and @CLAUDE_HOME@ and copies
 # the result to /etc/systemd/system/. User= cannot come from EnvironmentFile=.
 # Edit this file and run install.sh again. An edit made only in /etc is lost on
