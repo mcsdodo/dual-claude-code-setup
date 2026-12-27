@@ -32,7 +32,10 @@ Environment=LC_ALL=C.UTF-8
 # otherwise waits forever on an interactive spawn-mode prompt, with no sockets open.
 # No -c/--continue: in server mode it fails if nothing was recorded in the last
 # ~4h, and under Restart=always that is a crash loop after any long outage.
-ExecStart=/bin/sh -c 'cd "$RC_DIR" && exec @CLAUDE_HOME@/.local/bin/claude remote-control --spawn=same-dir --permission-mode "$RC_PERMISSION_MODE" --name "$RC_NAME"'
+# --chrome: Claude in Chrome is off by default for sessions of this server, also
+# when claudeInChromeDefaultEnabled is true in ~/.claude.json. To keep it off,
+# remove the flag.
+ExecStart=/bin/sh -c 'cd "$RC_DIR" && exec @CLAUDE_HOME@/.local/bin/claude remote-control --spawn=same-dir --permission-mode "$RC_PERMISSION_MODE" --chrome --name "$RC_NAME"'
 Restart=always
 RestartSec=15
 # Server mode repaints its TUI status block about once a second with no tty

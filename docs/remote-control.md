@@ -61,6 +61,13 @@ hostname `ubuntu` look the same in the app. Give each server host a unique hostn
 hostname change and a restart, the app showed the new name, and the server kept its
 environment ID.
 
+**Sessions have Claude in Chrome.** The unit passes `--chrome`. Without it, `claude remote-control`
+starts new sessions with Claude in Chrome off (its help says `default: off; a session started from
+a project follows this machine's /chrome setting`). The flag is in the help of 2.1.355 to 2.1.358;
+older versions are not checked, so update Claude Code first. The browser tools also need the
+Claude in Chrome extension, logged in with the same account. If you do not want sessions from the
+phone to control a browser, remove `--chrome` from the unit and run `install.sh` again.
+
 **The first run asks for consent.** `claude remote-control` asks `Enable Remote Control? (y/n)`
 once per user. A service has no terminal, so it gets no answer, exits, and `Restart=always`
 starts it again every 15 s:
